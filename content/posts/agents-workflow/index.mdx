@@ -15,16 +15,18 @@ tags:
 
 I run many [Claude Code](https://code.claude.com/docs) sessions in parallel, one per task. Starting them is easy. Keeping track of them is the hard part. Here are my three requirements, and how I solved each one.
 
+AI is evolving so fast that this workflow changes all the time. I try to keep this post up to date!
+
 ## 1. I want a clear view of all my agents 👀
 
 **The requirement:** at any time, I want to see all my agents, and above all **the ones that need me**.
 
-An agent can need me for two reasons:
+An agent can need me for many reasons, for example:
 
 - **It is waiting for my input:** a question to answer, or a session that failed.
 - **Its pull request needs me:** changes requested, failing CI, conflicts, or an approved pull request to merge.
 
-The second one matters a lot. In real life, a task is not finished once the pull request is pushed. There can be many iterations after that: reviews, fixes, conflicts, more reviews...
+The pull request part matters a lot. In real life, a task is not finished once the pull request is pushed. There can be many iterations after that: reviews, fixes, conflicts, more reviews...
 
 **The solution:** I did not find any tool that fitted my workflow, so I built my own "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
 
@@ -41,10 +43,10 @@ From there, I can open a session, open its pull request or start a new task with
 
 **The requirement:** agents now run long tasks. I don't want to come back every 2 minutes to check on them. I want to go away, and come back exactly when I am needed.
 
-**The solution:** sounds! I use two Claude Code [hooks](https://code.claude.com/docs/en/hooks), with a different sound for each:
+**The solution:** sounds! I really want to keep this fun, so I chose sounds from games I like. They are played by two Claude Code [hooks](https://code.claude.com/docs/en/hooks):
 
-- one when an agent **needs my input**,
-- one when an agent **has finished**.
+- 🪙 **An agent has finished:** the Mario coin.
+- ❗ **An agent needs my input:** the Metal Gear alert, when a guard spots you.
 
 Here is the one for a finished agent (`afplay` is the macOS sound player):
 
@@ -71,21 +73,27 @@ You can find both hooks in my [Claude Code settings](https://github.com/accoumar
 
 **The solution:** I use [Rex](https://superlogical.com/rex), a terminal whose sessions keep running when you disconnect. Any other device can pick them up right where they are. I open the same `tasks` list on my phone, answer a question, and the agent goes on.
 
-## How I use all this at PhysicsX 🛠️
+## A classical workflow 🛠️
 
-I work at [PhysicsX](https://www.physicsx.ai/), where we build an AI platform for engineering. My work is not only about code: I also need to interact with the platform, to launch simulations, train models or understand why a run failed.
+Here is how these ingredients fit together in my day to day.
 
-For that, I add one last ingredient: the **PX plugin**. It lets Claude Code interact nicely with all the features of our platform. The agent can start a run, follow it, read its logs and look at the results by itself.
+**My setup is just [Rex](https://superlogical.com/rex) with two tabs:**
+
+1. **`tasks`:** the main place, where I spend most of my time. I start agents, answer them and open their pull requests from there.
+2. **Neovim:** where I look at the code, when I need to understand something deeper or review some changes. Here is [my config](https://github.com/accoumar12/dotfiles/tree/main/.config/nvim).
+
+I work at [PhysicsX](https://www.physicsx.ai/), where we build an AI platform for engineering. We do everything through our platform: running simulations, training models, looking at the results... So my agents need to use it too. For that, I add one last ingredient: the **PX plugin**, which lets Claude Code interact nicely with all the features of the platform.
 
 A typical task looks like this:
 
-1. I start a task from `tasks` and describe what I want.
-2. The agent writes the code, and uses the plugin to test it on the platform.
+1. I start an agent from `tasks` and describe what I want.
+2. It writes the code on my computer, and uses the plugin to run it on the platform.
 3. Runs can be long, so I do something else.
-4. I hear a sound. I open `tasks`, on my laptop or on my phone, and see what is needed.
-5. The agent opens a draft pull request. I review it, then ask my colleagues to do the same.
-6. When a reviewer requests changes, the task comes back in **NEEDS YOU**. I open the session, and the agent continues with all its context.
-7. I merge, and the task is **DONE**.
+4. *Coin!* 🪙 The agent has finished, and its draft pull request is ready. I open it from `tasks` and review it, in Neovim if I need to dig deeper.
+5. I ask my colleagues for a review. If they request changes, the task comes back in **NEEDS YOU**, and the same agent continues with all its context.
+6. I merge, and the task is **DONE**.
+
+**I am super happy with this workflow, because everything runs from my own computer.** My code, my editor, my agents and my config are all local. The plugin only requests compute on the platform when a task needs it. I get the comfort of my laptop, with the power of the platform behind it!
 
 ## Conclusion
 
