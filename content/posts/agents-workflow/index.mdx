@@ -1,0 +1,86 @@
+---
+title: My workflow with coding agents
+date: 2026-12-28
+description: How I keep track of many Claude Code sessions and their pull requests with one small list.
+tags:
+  - agents
+  - terminal
+  - productivity
+---
+
+> **TL;DR:**
+> - 🤖 I run many [Claude Code](https://code.claude.com/docs) sessions in parallel, one per task.
+> - 📋 A small script, `tasks`, shows them all in one list, with their pull requests.
+> - 👀 I only look at one section: **NEEDS YOU**.
+
+Starting agents is easy. The hard part is knowing which one needs me right now.
+
+Claude Code already has a view for this, `claude agents`. But for me, a task is not done when the agent stops. **It is done when its pull request is merged.** So I wrote a small wrapper around it.
+
+## One list 📋
+
+Here is what it looks like (with made-up tasks):
+
+```text
+NEEDS YOU 4
+● Pick a date library  input needed
+● Fix flaky login test
+    my-app#42 CI failed
+● Add dark mode
+    my-app#38 changes requested
+● Update the docs
+    my-app#45 approved
+
+WORKING 1
+◐ Speed up the build
+
+WAITING ON REVIEW 1
+· Export to CSV
+    my-app#40 needs review
+
+DONE 3 +
+```
+
+Each task is in one of four sections:
+
+- **NEEDS YOU:** the next step is mine.
+- **WORKING:** the agent is busy. I leave it alone.
+- **WAITING ON REVIEW:** the next step is a reviewer's, or the CI is still running.
+- **DONE:** the agent has finished, and all its pull requests are merged or closed.
+
+## What needs me? 👀
+
+| The list says | What I do |
+|---|---|
+| `input needed` | answer the question |
+| `failed` | find out why the session crashed |
+| `CI failed`, `conflicts` | ask the agent to fix it |
+| `changes requested` | read the review, then ask the agent to address it |
+| `draft` | review the code myself, then mark it ready |
+| `no reviewer` | request a review |
+| `approved` | merge! |
+
+My agents always open their pull requests as **drafts**. That way I review the code before anyone else does.
+
+## A typical task 🔁
+
+1. I press `N`, describe the task, and it starts in the background.
+2. The agent works and opens a draft pull request.
+3. The task moves to **NEEDS YOU**. I press `o` to read the pull request.
+4. If something is wrong, I press `enter` to open the session and tell the agent.
+5. If it looks good, I mark it ready, request a review, and it moves to **WAITING ON REVIEW**.
+6. Once it is approved, I merge. The task moves to **DONE**, and `x` clears it.
+
+## How it works ⚙️
+
+It is a single Python file with no dependencies other than `claude` and `gh`:
+
+- `claude agents --json --all` gives the sessions.
+- Claude's transcripts tell which session opened which pull request.
+- The GitHub API gives the state of each pull request.
+
+It never changes anything on GitHub. Merging stays my job.
+
+## Conclusion
+
+Agents do the work in parallel, but I can only look at one thing at a time. A list that tells me what to look at next is all I need.
