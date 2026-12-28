@@ -13,7 +13,7 @@ tags:
 > - 🔔 I want to walk away while they work: a sound when an agent finishes or needs me.
 > - 📱 I want to control them from anywhere, even my phone: [Rex](https://superlogical.com/rex).
 
-I run many [Claude Code](https://code.claude.com/docs) sessions in parallel, one per task. Starting them is easy. Keeping track of them is the hard part. Here are my three requirements, and how I solved each one.
+I don't know about you, but I did not find any tool that really fits the way I work with agents. The nice thing about today is that it has never been so easy to build your own, exactly the way you need it! So here are my three requirements, and how I solved each one.
 
 AI is evolving so fast that this workflow changes all the time. I try to keep this post up to date!
 
@@ -30,7 +30,7 @@ The pull request part matters a lot. In real life, a task is not finished once t
 
 This view must also be **super minimalist**. I don't want to look at each diff while the agent is working anymore, I just want to wait for it to get the job done.
 
-**The solution:** I did not find any tool that fitted my workflow, so I built my own "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
+**The solution:** I built my own small "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
 
 ![The tasks list, with four sections: needs you, working, waiting on review and done](./tasks.png)
 
