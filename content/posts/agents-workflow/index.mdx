@@ -1,7 +1,7 @@
 ---
 title: My workflow with coding agents
 date: 2026-12-28
-description: How I keep track of many Claude Code sessions and their pull requests with one small list.
+description: What I need to work with many coding agents in parallel, and how I solved each need.
 tags:
   - agents
   - terminal
@@ -9,78 +9,84 @@ tags:
 ---
 
 > **TL;DR:**
-> - 🤖 I run many [Claude Code](https://code.claude.com/docs) sessions in parallel, one per task.
-> - 📋 A small script, `tasks`, shows them all in one list, with their pull requests.
-> - 👀 I only look at one section: **NEEDS YOU**.
+> - 👀 I want to see which agents need me: a small [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks) script on top of `claude agents`.
+> - 🔔 I want to walk away while they work: a sound when an agent finishes or needs me.
+> - 📱 I want to control them from anywhere, even my phone: [Rex](https://superlogical.com/rex).
 
-Starting agents is easy. The hard part is knowing which one needs me right now.
+I run many [Claude Code](https://code.claude.com/docs) sessions in parallel, one per task. Starting them is easy. Keeping track of them is the hard part. Here are my three requirements, and how I solved each one.
 
-Claude Code already has a view for this, `claude agents`. But for me, a task is not done when the agent stops. **It is done when its pull request is merged.** So I wrote a small wrapper around it.
+## 1. I want a clear view of all my agents 👀
 
-## One list 📋
+**The requirement:** at any time, I want to see all my agents, and above all **the ones that need me**.
 
-Here is what it looks like (with made-up tasks):
+An agent can need me for two reasons:
 
-```text
-NEEDS YOU 4
-● Pick a date library  input needed
-● Fix flaky login test
-    my-app#42 CI failed
-● Add dark mode
-    my-app#38 changes requested
-● Update the docs
-    my-app#45 approved
+- **It is waiting for my input:** a question to answer, or a session that failed.
+- **Its pull request needs me:** changes requested, failing CI, conflicts, or an approved pull request to merge.
 
-WORKING 1
-◐ Speed up the build
+The second one matters a lot. In real life, a task is not finished once the pull request is pushed. There can be many iterations after that: reviews, fixes, conflicts, more reviews...
 
-WAITING ON REVIEW 1
-· Export to CSV
-    my-app#40 needs review
+**The solution:** I did not find any tool that fitted my workflow, so I built my own "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
 
-DONE 3 +
-```
-
-Each task is in one of four sections:
+![The tasks list, with four sections: needs you, working, waiting on review and done](./tasks.png)
 
 - **NEEDS YOU:** the next step is mine.
-- **WORKING:** the agent is busy. I leave it alone.
+- **WORKING:** the agent is busy, I leave it alone.
 - **WAITING ON REVIEW:** the next step is a reviewer's, or the CI is still running.
 - **DONE:** the agent has finished, and all its pull requests are merged or closed.
 
-## What needs me? 👀
+From there, I can open a session, open its pull request or start a new task with a single key.
 
-| The list says | What I do |
-|---|---|
-| `input needed` | answer the question |
-| `failed` | find out why the session crashed |
-| `CI failed`, `conflicts` | ask the agent to fix it |
-| `changes requested` | read the review, then ask the agent to address it |
-| `draft` | review the code myself, then mark it ready |
-| `no reviewer` | request a review |
-| `approved` | merge! |
+## 2. I want to walk away while they work 🔔
 
-My agents always open their pull requests as **drafts**. That way I review the code before anyone else does.
+**The requirement:** agents now run long tasks. I don't want to come back every 2 minutes to check on them. I want to go away, and come back exactly when I am needed.
 
-## A typical task 🔁
+**The solution:** sounds! I use two Claude Code [hooks](https://code.claude.com/docs/en/hooks), with a different sound for each:
 
-1. I press `N`, describe the task, and it starts in the background.
-2. The agent works and opens a draft pull request.
-3. The task moves to **NEEDS YOU**. I press `o` to read the pull request.
-4. If something is wrong, I press `enter` to open the session and tell the agent.
-5. If it looks good, I mark it ready, request a review, and it moves to **WAITING ON REVIEW**.
-6. Once it is approved, I merge. The task moves to **DONE**, and `x` clears it.
+- one when an agent **needs my input**,
+- one when an agent **has finished**.
 
-## How it works ⚙️
+Here is the one for a finished agent (`afplay` is the macOS sound player):
 
-It is a single Python file with no dependencies other than `claude` and `gh`:
+```json
+"Notification": [
+  {
+    "matcher": "agent_completed",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "afplay ~/dotfiles/.claude/sounds/finished.mp3",
+        "async": true
+      }
+    ]
+  }
+]
+```
 
-- `claude agents --json --all` gives the sessions.
-- Claude's transcripts tell which session opened which pull request.
-- The GitHub API gives the state of each pull request.
+You can find both hooks in my [Claude Code settings](https://github.com/accoumar12/dotfiles/blob/main/.claude/settings.json), and the sounds [next to them](https://github.com/accoumar12/dotfiles/tree/main/.claude/sounds).
 
-It never changes anything on GitHub. Merging stays my job.
+## 3. I want to control everything from anywhere 📱
+
+**The requirement:** a sound is useless if I am not next to my laptop. I want to see what is happening and answer my agents from everywhere, including my phone.
+
+**The solution:** I use [Rex](https://superlogical.com/rex), a terminal whose sessions keep running when you disconnect. Any other device can pick them up right where they are. I open the same `tasks` list on my phone, answer a question, and the agent goes on.
+
+## How I use all this at PhysicsX 🛠️
+
+I work at [PhysicsX](https://www.physicsx.ai/), where we build an AI platform for engineering. My work is not only about code: I also need to interact with the platform, to launch simulations, train models or understand why a run failed.
+
+For that, I add one last ingredient: the **PX plugin**. It lets Claude Code interact nicely with all the features of our platform. The agent can start a run, follow it, read its logs and look at the results by itself.
+
+A typical task looks like this:
+
+1. I start a task from `tasks` and describe what I want.
+2. The agent writes the code, and uses the plugin to test it on the platform.
+3. Runs can be long, so I do something else.
+4. I hear a sound. I open `tasks`, on my laptop or on my phone, and see what is needed.
+5. The agent opens a draft pull request. I review it, then ask my colleagues to do the same.
+6. When a reviewer requests changes, the task comes back in **NEEDS YOU**. I open the session, and the agent continues with all its context.
+7. I merge, and the task is **DONE**.
 
 ## Conclusion
 
-Agents do the work in parallel, but I can only look at one thing at a time. A list that tells me what to look at next is all I need.
+Agents can do a lot in parallel, but I can only look at one thing at a time. So my whole setup answers one question: **what needs me now?**
