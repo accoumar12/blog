@@ -28,6 +28,8 @@ An agent can need me for many reasons, for example:
 
 The pull request part matters a lot. In real life, a task is not finished once the pull request is pushed. There can be many iterations after that: reviews, fixes, conflicts, more reviews...
 
+This view must also be **super minimalist**. I don't want to look at each diff while the agent is working anymore, I just want to wait for it to get the job done.
+
 **The solution:** I did not find any tool that fitted my workflow, so I built my own "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
 
 ![The tasks list, with four sections: needs you, working, waiting on review and done](./tasks.png)
@@ -92,8 +94,6 @@ A typical task looks like this:
 4. *Coin!* ⭐ The agent has finished, and its draft pull request is ready. I open it from `tasks` and review it, in Neovim if I need to dig deeper.
 5. I ask my colleagues for a review. If they request changes, the task comes back in **NEEDS YOU**, and the same agent continues with all its context.
 6. I merge, and the task is **DONE**. I can then clear it from the list.
-
-All of this must stay **super minimalist**. I don't want to look at each diff while the agent is working anymore, I just want to wait for it to get the job done.
 
 **I am super happy with this workflow, because everything runs from my own computer.** My code, my editor, my agents and my config are all local. The plugin only requests compute on the platform when a task needs it. I get the comfort of my laptop, with the power of the platform behind it!
 
