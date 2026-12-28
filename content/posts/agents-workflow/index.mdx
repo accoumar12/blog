@@ -1,0 +1,102 @@
+---
+title: My workflow with coding agents
+date: 2026-12-28
+description: What I need to work with many coding agents in parallel, and how I solved each need.
+tags:
+  - agents
+  - terminal
+  - productivity
+---
+
+> **TL;DR:**
+> - 👀 I want to see which agents need me: a small [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks) script on top of `claude agents`.
+> - 🔔 I want to walk away while they work: a sound when an agent finishes or needs me.
+> - 📱 I want to control them from anywhere, even my phone: [Rex](https://superlogical.com/rex).
+
+I don't know about you, but I did not find any tool that really fits the way I work with agents. The nice thing about today is that it has never been so easy to build your own, exactly the way you need it!
+
+AI is evolving so fast that this workflow changes all the time. I try to keep this post up to date!
+
+## 1. I want a clear and minimalist view of all my agents 👀
+
+**The requirement:** at any time, I want to see all my agents, and above all **the ones that need me**.
+
+An agent can need me for many reasons, for example:
+
+- **It is waiting for my input:** a question to answer, or a session that failed.
+- **Its pull request needs me:** changes requested, failing CI, conflicts, or an approved pull request to merge.
+
+The pull request part matters a lot. In real life, a task is not finished once the pull request is pushed. There can be many iterations after that: reviews, fixes, conflicts, more reviews...
+
+This view must also be **super minimalist**. I don't want to look at each diff while the agent is working anymore, I just want to wait for it to get the job done.
+
+**The solution:** I built my own small "harness" over [`claude agents`](https://code.claude.com/docs/en/agent-view). It is a single Python script called [`tasks`](https://github.com/accoumar12/dotfiles/blob/main/.scripts/bin/tasks):
+
+![The tasks list, with four sections: needs you, working, waiting on review and done](./tasks.png)
+
+- **NEEDS YOU:** the next step is mine.
+- **WORKING:** the agent is busy, I leave it alone.
+- **WAITING ON REVIEW:** the next step is a reviewer's, or the CI is still running.
+- **DONE:** the agent has finished, and all its pull requests are merged or closed.
+
+From there, I can open a session, open its pull request or start a new task with a single key.
+
+## 2. I want to walk away while they work 🔔
+
+**The requirement:** agents now run long tasks. I don't want to come back every 2 minutes to check on them. I want to go away, and come back exactly when I am needed.
+
+**The solution:** sounds! I really want to keep this fun, so I chose sounds from games I like. They are played by two Claude Code [hooks](https://code.claude.com/docs/en/hooks):
+
+- ⭐ **An agent has finished:** the Mario coin.
+- ❗ **An agent needs my input:** the Metal Gear alert, when a guard spots you.
+
+Here is the one for a finished agent (`afplay` is the macOS sound player):
+
+```json
+"Notification": [
+  {
+    "matcher": "agent_completed",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "afplay ~/dotfiles/.claude/sounds/finished.mp3",
+        "async": true
+      }
+    ]
+  }
+]
+```
+
+You can find both hooks in my [Claude Code settings](https://github.com/accoumar12/dotfiles/blob/main/.claude/settings.json), and the sounds [next to them](https://github.com/accoumar12/dotfiles/tree/main/.claude/sounds).
+
+## 3. I want to control everything from anywhere 📱
+
+**The requirement:** a sound is useless if I am not next to my laptop. I want to see what is happening and answer my agents from everywhere, including my phone.
+
+**The solution:** I use [Rex](https://superlogical.com/rex), a terminal whose sessions keep running when you disconnect. Any other device can pick them up right where they are. I open the same `tasks` list on my phone, answer a question, and the agent goes on.
+
+## A classical workflow 🛠️
+
+Here is how these ingredients fit together in my day to day.
+
+**My setup is just [Rex](https://superlogical.com/rex) with two tabs:**
+
+1. **`tasks`:** the main place, where I spend most of my time. I start agents, answer them and open their pull requests from there.
+2. **Neovim:** where I look at the code, when I need to understand something deeper or review some changes. Here is [my config](https://github.com/accoumar12/dotfiles/tree/main/.config/nvim).
+
+I work at [PhysicsX](https://www.physicsx.ai/), where we build an AI platform for engineering. We do everything through our platform: running simulations, training models, looking at the results... So my agents need to use it too. For that, I add one last ingredient: the **PX plugin**, which lets Claude Code interact nicely with all the features of the platform.
+
+A typical task looks like this:
+
+1. I start an agent from `tasks` and describe what I want.
+2. It writes the code on my computer, and uses the plugin to run it on the platform.
+3. Runs can be long, so I do something else.
+4. *Coin!* ⭐ The agent has finished, and its draft pull request is ready. I open it from `tasks` and review it, in Neovim if I need to dig deeper.
+5. I ask my colleagues for a review. If they request changes, the task comes back in **NEEDS YOU**, and the same agent continues with all its context.
+6. I merge, and the task is **DONE**. I can then clear it from the list.
+
+**I am super happy with this workflow, because everything runs from my own computer.** My code, my editor, my agents and my config are all local. The plugin only requests compute on the platform when a task needs it. I get the comfort of my laptop, with the power of the platform behind it!
+
+## Conclusion
+
+Agents can do a lot in parallel, but I can only look at one thing at a time. So my whole setup answers one question: **what needs me now?**
